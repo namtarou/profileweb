@@ -25,10 +25,10 @@ export default function Contact({ onSocial }) {
       <div className="section__inner">
         <motion.div className="rule" initial={{ opacity: 0, scaleX: 0 }} whileInView={{ opacity: 1, scaleX: 1 }} viewport={{ once: true }} transition={reveal} aria-hidden="true" />
         <motion.h2 className="section__title" id="contact-title" initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={reveal}>
-          Liên hệ
+          Contact
         </motion.h2>
         <motion.p className="section__lead" initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ ...reveal, delay: 0.08 }}>
-          Cùng trao đổi về lập trình, hệ thống nhúng hoặc bất cứ điều gì liên quan tới phần cứng.
+          Kết nối để cùng bàn luận về lập trình, hệ thống nhúng, phần cứng, cũng như chia sẻ sở thích về anime và game.
         </motion.p>
 
         <ul className="social-list" id="social-list" role="list">
