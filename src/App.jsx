@@ -11,7 +11,6 @@ import Skills from './components/Skills';
 import Toast from './components/Toast';
 import { PLAYLIST } from './data/profile';
 import { useAudioPlayer } from './hooks/useAudioPlayer';
-import useSectionSnap from './hooks/useSectionSnap';
 
 const TOAST_DURATION_MS = 2600;
 
@@ -19,7 +18,6 @@ export default function App() {
   const [entered, setEntered] = useState(false);
   const [toast, setToast] = useState('');
   const player = useAudioPlayer(PLAYLIST);
-  useSectionSnap();
 
   const showToast = useCallback((message) => {
     setToast(message);
