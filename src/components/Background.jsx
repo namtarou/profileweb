@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
+import { Wallpaper } from 'lucide-react';
 import { initTheme } from '../lib/accent';
 import { THEME } from '../data/profile';
 
@@ -28,11 +29,32 @@ function savedIndex() {
   }
 }
 
+// Paused first frame instead of a looping preview, so the list stays cheap.
+function Thumb({ src }) {
+  return (
+    <span className="bg-picker__thumb">
+      <video
+        src={src}
+        preload="metadata"
+        muted
+        playsInline
+        tabIndex={-1}
+        onLoadedMetadata={(event) => {
+          event.currentTarget.currentTime = 0.1;
+        }}
+      />
+    </span>
+  );
+}
+
 export default function Background({ entered }) {
   const videoRef = useRef(null);
   const timerRef = useRef(null);
+  const rootRef = useRef(null);
+  const toggleRef = useRef(null);
   const [index, setIndex] = useState(savedIndex);
   const [prevIndex, setPrevIndex] = useState(null);
+  const [open, setOpen] = useState(false);
   const { scrollYProgress } = useScroll();
   const y = useTransform(scrollYProgress, [0, 1], [0, 60]);
   const current = BACKGROUNDS[index];
@@ -48,9 +70,27 @@ export default function Background({ entered }) {
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
-  const select = () => {
-    if (BACKGROUNDS.length < 2) return;
-    const next = (index + 1) % BACKGROUNDS.length;
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const select = (next) => {
+    if (next === index) return;
     setPrevIndex(index);
     setIndex(next);
     try {
@@ -100,15 +140,50 @@ export default function Background({ entered }) {
         <div className="bg-grain" />
       </div>
       {BACKGROUNDS.length > 1 && (
-        <button
-          className="bg-switch glass"
-          type="button"
-          aria-label={`Đổi video nền, đang phát ${current.label} (${index + 1}/${BACKGROUNDS.length})`}
-          onClick={select}
-        >
-          <span className="bg-switch__count">{index + 1}/{BACKGROUNDS.length}</span>
-          <span className="bg-switch__label">{current.label}</span>
-        </button>
+        <div className="bg-picker" ref={rootRef}>
+          <button
+            ref={toggleRef}
+            id="bg-picker-toggle"
+            className="bg-picker__toggle glass"
+            type="button"
+            aria-label={open ? 'Đóng danh sách video nền' : 'Đổi video nền'}
+            aria-expanded={open}
+            aria-controls="bg-picker-panel"
+            onClick={() => setOpen((value) => !value)}
+          >
+            <Wallpaper size={18} aria-hidden="true" />
+          </button>
+
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                id="bg-picker-panel"
+                className="bg-picker__panel glass"
+                role="listbox"
+                aria-label="Chọn video nền"
+                initial={{ opacity: 0, scale: 0.96, y: -8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: -8 }}
+                transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                style={{ transformOrigin: 'top left' }}
+              >
+                {BACKGROUNDS.map((video, i) => (
+                  <button
+                    key={video.id}
+                    className={`bg-picker__item${i === index ? ' is-active' : ''}`}
+                    type="button"
+                    role="option"
+                    aria-selected={i === index}
+                    onClick={() => select(i)}
+                  >
+                    <Thumb src={video.src} />
+                    <span className="bg-picker__name">{video.label}</span>
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       )}
     </>
   );
